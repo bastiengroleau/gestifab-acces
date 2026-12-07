@@ -61,3 +61,6 @@ flutter/web/
 # Local git worktrees
 .worktrees/
 flutter/*.sh
+
+# FabConnect : les logos des marques doivent être suivis
+!marques/**/*.png

@@ -1,0 +1,75 @@
+# Fabrique FabConnect (v3.11) — étape 1 : appliquer la marque d'une entreprise.
+# À placer dans le dépôt PUBLIC gestifab-acces (fork de rustdesk/rustdesk), avec le dossier fabconnect/ et marques/.
+# Lancement : Actions › « FabConnect : marque » › Run workflow (marque = dossier sous marques/).
+# Effet : branche fabrique/<marque> = code RustDesk + marque (nom, serveur, clés publiques, couleurs, icônes) +
+# trois configurations signées intégrées (.cargo/config.toml), puis lance l'étape 2 (fabconnect-build.yml) sur
+# cette branche. Tout le code modifié reste public (licence AGPL-3.0).
+name: "FabConnect : marque"
+
+on:
+  workflow_dispatch:
+    inputs:
+      marque:
+        description: "Dossier de la marque sous marques/ (ex. sdl)"
+        required: true
+        default: "sdl"
+      version:
+        description: "Étiquette de la publication (ex. fabconnect-sdl-1.0.0)"
+        required: true
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  marque:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Outils
+        run: pip install pynacl pillow
+      - name: Appliquer la marque
+        env:
+          MARQUE: ${{ inputs.marque }}
+        run: |
+          set -euo pipefail
+          [[ "$MARQUE" =~ ^[a-z0-9-]+$ ]] || { echo "Nom de marque invalide"; exit 1; }
+          python3 fabconnect/appliquer-marque.py . "marques/$MARQUE/marque.json"
+      - name: Configurations signées
+        env:
+          MARQUE: ${{ inputs.marque }}
+          FABCONNECT_SIGNING_KEY: ${{ secrets.FABCONNECT_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          {
+            echo ""
+            echo "# FabConnect : configurations signées (publiques : serveur, clé publique, API, réglages verrouillés)."
+            echo "[env]"
+            for v in assistance agent console; do
+              V=$(echo "$v" | tr a-z A-Z)
+              echo "FABCONNECT_CUSTOM_$V = \"$(python3 fabconnect/generer-config.py "marques/$MARQUE/marque.json" "$v")\""
+            done
+          } >> .cargo/config.toml
+      - name: Pousser la branche fabrique/${{ inputs.marque }}
+        env:
+          MARQUE: ${{ inputs.marque }}
+        run: |
+          set -euo pipefail
+          git config user.name "fabrique-fabconnect"
+          git config user.email "fabrique@users.noreply.github.com"
+          git checkout -B "fabrique/$MARQUE"
+          git add -A
+          git commit -m "FabConnect : marque $MARQUE"
+          git push -f origin "fabrique/$MARQUE"
+      - name: Lancer la fabrication sur la branche
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MARQUE: ${{ inputs.marque }}
+          VERSION: ${{ inputs.version }}
+        run: gh workflow run fabconnect-build.yml --ref "fabrique/$MARQUE" -f upload-tag="$VERSION"

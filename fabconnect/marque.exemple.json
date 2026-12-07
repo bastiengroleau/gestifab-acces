@@ -1,0 +1,10 @@
+{
+  "_comment": "Exemple. Ne jamais mettre la clé privée de signature ici : elle va dans les secrets GitHub (FABCONNECT_SIGNING_KEY).",
+  "app_name": "SDLConnect",
+  "color_primary": "#1F3554",
+  "color_action": "#C2570C",
+  "server_host": "connect.exemple.ca",
+  "server_key": "contenu de id_ed25519.pub du serveur",
+  "api_url": "https://sdl.gestifab.ca",
+  "logo": "logo.png"
+}

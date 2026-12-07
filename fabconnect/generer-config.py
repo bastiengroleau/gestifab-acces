@@ -52,7 +52,9 @@ if variant == "assistance":
     override = {**server, "approve-mode": "click", "allow-remote-config-modification": "N"}
 elif variant == "agent":
     hard = {**locked, "conn-type": "incoming", "disable-settings": "Y", "disable-change-id": "Y"}
-    override = {**server, "allow-remote-config-modification": "N"}
+    # Le script de déploiement (administrateur seulement) doit pouvoir poser le mot de passe permanent (--password).
+    override = {**server, "allow-remote-config-modification": "N",
+                "allow-command-line-settings-when-settings-disabled": "Y"}
 elif variant == "console":
     hard = {**locked, "conn-type": "outgoing"}
     override = dict(server)

@@ -4,7 +4,7 @@
   "color_action": "#B8875A",
   "server_host": "connect.gestifab.ca",
   "server_key": "+4V3aTwPRdUU1it1dHyLjizDSMJcDjYBc9qAW0RYxBo=",
-  "api_url": "A_REMPLIR",
+  "api_url": "https://gestifab.ca",
   "signing_public_key": "SrtedpqPaN7QbqYU8eaiViXSQFZhIptvlKSbRxYeyh4=",
   "logo": "logo.png"
 }

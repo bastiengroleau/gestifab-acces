@@ -542,7 +542,16 @@ jobs:
         if: env.UPLOAD_ARTIFACT == 'true'
         run: |
           pushd ./res/msi
-          python preprocess.py --arp -d ../../rustdesk
+          # FabConnect : .msi au nom de la marque (dossier, service, registre), lu dans libs/hbb_common.
+          $nom = (Select-String -Path ../../libs/hbb_common/src/config.rs -Pattern 'APP_NAME: RwLock<String> = RwLock::new\("([^"]+)"').Matches[0].Groups[1].Value
+          if ($nom -and $nom -ne 'RustDesk') {
+            Remove-Item -Recurse -Force ../../rustdesk-marque -ErrorAction SilentlyContinue
+            Copy-Item -Recurse ../../rustdesk ../../rustdesk-marque
+            Rename-Item ../../rustdesk-marque/rustdesk.exe "$nom.exe"
+            python preprocess.py --arp -d ../../rustdesk-marque --app-name $nom
+          } else {
+            python preprocess.py --arp -d ../../rustdesk
+          }
           nuget restore msi.sln
           $msiPlatform = if ('${{ matrix.job.arch }}' -eq 'aarch64') { 'ARM64' } else { 'x64' }
           msbuild msi.sln -p:Configuration=Release -p:Platform=$msiPlatform /p:TargetVersion=Windows10

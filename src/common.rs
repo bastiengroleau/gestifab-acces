@@ -2515,7 +2515,56 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// FabConnect : configuration selon la variante (Console, Agent installé, Assistance portable).
+fn fabconnect_custom() -> Option<&'static str> {
+    let mut exe = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_lowercase()))
+        .unwrap_or_default();
+    // .exe portable : le lanceur extrait le logiciel et transmet le nom du fichier lancé (ex. FabConnect-console.exe).
+    if let Ok(name) = std::env::var(PORTABLE_APPNAME_RUNTIME_ENV_KEY) {
+        exe = name.to_lowercase();
+    }
+    // Lien d'ouverture de GESTIFAB (<nom>://…) : c'est toujours une connexion sortante, donc la Console.
+    let link = format!("{}://", crate::get_app_name().to_lowercase());
+    let by_link = std::env::args().skip(1).any(|a| a.to_lowercase().starts_with(&link));
+    if exe.contains("console") || by_link {
+        #[cfg(windows)]
+        if exe.contains("console") {
+            fabconnect_register_link(&link);
+        }
+        return option_env!("FABCONNECT_CUSTOM_CONSOLE");
+    }
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    if crate::platform::is_installed() {
+        return option_env!("FABCONNECT_CUSTOM_AGENT");
+    }
+    option_env!("FABCONNECT_CUSTOM_ASSISTANCE")
+}
+
+/// FabConnect : la Console prend le lien d'ouverture pour l'utilisateur courant (HKCU passe avant l'Agent installé).
+#[cfg(windows)]
+fn fabconnect_register_link(link: &str) {
+    use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+    let Ok(exe) = std::env::current_exe() else { return };
+    let scheme = link.trim_end_matches("://");
+    let sep = char::from(92u8); // barre oblique inverse des chemins du registre
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    if let Ok((key, _)) = hkcu.create_subkey(format!("Software{sep}Classes{sep}{scheme}")) {
+        let _ = key.set_value("", &format!("URL:{scheme}"));
+        let _ = key.set_value("URL Protocol", &"");
+        if let Ok((cmd, _)) = key.create_subkey(format!("shell{sep}open{sep}command")) {
+            let _ = cmd.set_value("", &format!("\"{}\" \"%1\"", exe.display()));
+        }
+    }
+}
+
 pub fn load_custom_client() {
+    // FabConnect : configuration signée intégrée à la compilation (serveur, API GESTIFAB, réglages verrouillés).
+    if let Some(data) = fabconnect_custom() {
+        read_custom_client(data.trim());
+        return;
+    }
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -2618,7 +2667,7 @@ pub fn read_custom_client(config: &str) {
         log::error!("Failed to decode custom client config");
         return;
     };
-    const KEY: &str = "5Qbwsde3unUcJBtrx9ZkvUmwFNoExHzpryHuPUdqlWM=";
+    const KEY: &str = "SrtedpqPaN7QbqYU8eaiViXSQFZhIptvlKSbRxYeyh4=";
     let Some(pk) = get_rs_pk(KEY) else {
         log::error!("Failed to parse public key of custom client");
         return;

@@ -64,6 +64,12 @@ jobs:
           git config user.name "fabrique-fabconnect"
           git config user.email "fabrique@users.noreply.github.com"
           git checkout -B "fabrique/$MARQUE"
+          # libs/hbb_common est un sous-module : ses modifications (nom, serveur, clé) seraient perdues au push.
+          # On l'intègre à la branche comme dossier ordinaire (code AGPL publié tel quel avec la marque).
+          rm -f libs/hbb_common/.git
+          git rm -q --cached libs/hbb_common
+          git config -f .gitmodules --remove-section submodule.libs/hbb_common
+          [ -s .gitmodules ] || git rm -q -f .gitmodules
           git add -A
           git commit -m "FabConnect : marque $MARQUE"
           git push -f origin "fabrique/$MARQUE"

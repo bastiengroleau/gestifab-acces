@@ -9,7 +9,8 @@ Ce que fait le script (tout est visible dans le diff du dépôt public, comme l'
      clé de l'entreprise, et lit l'une des trois configurations signées intégrées à la compilation
      (FABCONNECT_CUSTOM_ASSISTANCE, _AGENT, _CONSOLE) : serveur, API GESTIFAB, réglages verrouillés ;
   3. flutter/lib/common.dart : couleurs ;
-  4. icônes (Windows, Linux, Android) tirées du logo PNG carré (Pillow).
+  4. icônes (Windows, Linux, Android) tirées du logo PNG carré (Pillow) ;
+  5. .github/workflows/flutter-build.yml : installeur .msi au nom de la marque (dossier, service, registre).
 Le nom et le logo de RustDesk disparaissent de l'interface : le logiciel affiche le nom de l'entreprise partout où
 RustDesk affiche son nom d'application. La mention « basé sur RustDesk, AGPL-3.0 » reste sur la page Assistance.
 """
@@ -94,6 +95,17 @@ patch("src/common.rs", r'(\npub fn load_custom_client\(\) \{)',
       "    }\n"
       "    option_env!(\"FABCONNECT_CUSTOM_ASSISTANCE\")\n"
       "}\n\\g<1>", "choix de la variante au lancement")
+
+# 2 bis. Installeur Windows (.msi) au nom de la marque : dossier Program Files, service, registre et raccourcis.
+# Sans cela, le .msi installe « RustDesk » alors que le logiciel s'appelle FabConnect (APP_NAME ci-dessus) :
+# il se croit non installé et l'Agent refuse --password. Même méthode que le modèle .msi de RustDesk (RDAPPNAM).
+patch(".github/workflows/flutter-build.yml",
+      r"( *)python preprocess\.py --arp -d \.\./\.\./rustdesk\n",
+      "\\g<1>Remove-Item -Recurse -Force ../../rustdesk-marque -ErrorAction SilentlyContinue\n"
+      "\\g<1>Copy-Item -Recurse ../../rustdesk ../../rustdesk-marque\n"
+      f"\\g<1>Rename-Item ../../rustdesk-marque/rustdesk.exe {name}.exe\n"
+      f"\\g<1>python preprocess.py --arp -d ../../rustdesk-marque --app-name {name}\n",
+      "installeur Windows au nom de la marque")
 
 # 3. Couleurs
 primary, action = BRAND.get("color_primary", "#1F3554"), BRAND.get("color_action", "#C2570C")

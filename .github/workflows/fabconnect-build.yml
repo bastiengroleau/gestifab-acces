@@ -22,3 +22,27 @@ jobs:
     with:
       upload-artifact: true
       upload-tag: ${{ inputs.upload-tag }}
+
+  renommer:
+    # Les fichiers publiés portent le nom de la marque : rustdesk-1.5.4-x86_64.msi → FabConnect-1.5.4-x86_64.msi.
+    needs: run-flutter-build
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Renommer les fichiers de la publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.upload-tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          NOM=$(curl -fsSL "https://raw.githubusercontent.com/$REPO/$GITHUB_SHA/libs/hbb_common/src/config.rs" \
+            | sed -n 's/.*APP_NAME: RwLock<String> = RwLock::new("\([^"]*\)".*/\1/p' | head -1)
+          [ -n "$NOM" ] || { echo "Nom du logiciel introuvable"; exit 1; }
+          gh api "repos/$REPO/releases/tags/$TAG" --jq '.assets[] | "\(.id) \(.name)"' | while read -r id name; do
+            case "$name" in
+              rustdesk*) neuf="${NOM}${name#rustdesk}"
+                gh api -X PATCH "repos/$REPO/releases/assets/$id" -f name="$neuf" --silent
+                echo "$name → $neuf" ;;
+            esac
+          done

@@ -1,8 +1,8 @@
 # Fabrique FabConnect (v3.11) — étape 2 : compiler (lancée par fabconnect-marque.yml sur la branche fabrique/<marque>).
 # Réutilise la fabrication officielle de RustDesk (flutter-build.yml) : Windows (.exe portable = Assistance,
-# .msi = Agent), Linux (.deb), Android (.apk). Les fichiers sont joints à une publication GitHub portant l'étiquette
+# .msi = Agent), Linux (.deb), Android (.apk), Mac (.dmg = toujours la Console). Les fichiers sont joints à une publication GitHub portant l'étiquette
 # demandée. Pour la Console des techniciens : renommer une copie du .exe en <Nom>-console.exe.
-# Désactivez au besoin les plateformes inutiles (macOS, iOS…) dans flutter-build.yml de votre fork.
+# Désactivez au besoin les plateformes inutiles (iOS…) dans flutter-build.yml de votre fork.
 name: "FabConnect : fabrication"
 
 on:

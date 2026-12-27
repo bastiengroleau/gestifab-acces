@@ -16,6 +16,7 @@ Une seule fabrication donne trois comportements, choisis au lancement :
 | `<Nom>.exe` (portable) · `.apk` · `.deb` non installé | **Assistance** | Reçoit seulement, rien à installer, chaque connexion à accepter d'un clic, réglages verrouillés |
 | `<Nom>.msi` installé (service) | **Agent** | Reçoit seulement, réglages verrouillés, mot de passe permanent posé par le script de déploiement |
 | copie renommée `<Nom>-console.exe` | **Console** des techniciens | Se connecte seulement, ouverte par le bouton « Se connecter » de GESTIFAB |
+| `<Nom>-<version>-aarch64.dmg` (Mac M1 à M4) · `-x86_64.dmg` (Mac Intel) | **Console** des techniciens, toujours | Application `<Nom>.app`, lien `<nom>://`. Sur Mac, il n'y a ni Assistance ni Agent |
 
 Dans tous les cas, le logiciel est verrouillé sur le serveur de l'entreprise (adresse et clé publique) et envoie
 sa présence et le journal des connexions à GESTIFAB (adresse de l'API). Il affiche toujours qu'une session est en
@@ -61,6 +62,18 @@ Les fichiers ne sont pas signés pour l'instant (décision du 2026-12-05) : Wind
 « Éditeur inconnu » et certains antivirus peuvent bloquer un logiciel de contrôle à distance non signé. Prévoir un
 certificat de signature au nom de GESTIFAB avant la diffusion aux clients (secrets prévus par la fabrication
 officielle de RustDesk : `SIGN_BASE_URL`, etc.).
+
+### Mac
+
+Sans compte Apple Developer, l'application Mac porte seulement une signature locale. Au premier lancement, macOS
+la bloque : *Réglages Système › Confidentialité et sécurité*, en bas, « Ouvrir quand même » (une seule fois).
+Pour la distribuer aux clients : compte Apple Developer, puis les secrets prévus par la fabrication officielle
+(`MACOS_P12_BASE64`, `MACOS_P12_PASSWORD`, `MACOS_CODESIGN_IDENTITY`, `MACOS_NOTARIZE_JSON`) : l'application est
+alors signée et notariée.
+
+Si la fabrication pour Mac M1 à M4 (`aarch64-apple-darwin`) est annulée avec « The job was not acquired by Runner »,
+c'est un manque de machines Mac chez GitHub : ouvrir la fabrication et cliquer *Re-run failed jobs*. Le `.dmg`
+s'ajoute à la même publication.
 
 ## Mises à jour de RustDesk
 

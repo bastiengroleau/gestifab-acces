@@ -39,6 +39,9 @@ cours : aucun mode invisible.
    - la **clé privée** va dans les secrets du fork : *Settings › Secrets and variables › Actions › New secret*,
      nom `FABCONNECT_SIGNING_KEY`. Elle ne doit jamais être écrite dans le dépôt.
 4. Dans *Settings › Actions › General*, autoriser les workflows à écrire (*Read and write permissions*).
+5. Dans *Settings › General › Releases*, laisser **décochée** l'option *Enable release immutability* : la fabrication
+   ajoute les fichiers un par un à la publication, ce qu'une publication immuable refuse (« Cannot upload assets to
+   an immutable release »). Une étiquette déjà publiée en mode immuable ne peut plus servir : prendre la suivante.
 
 ## Fabriquer pour une entreprise
 

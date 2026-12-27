@@ -9,7 +9,8 @@ Ce que fait le script (tout est visible dans le diff du dépôt public, comme l'
      clé de l'entreprise, et lit l'une des trois configurations signées intégrées à la compilation
      (FABCONNECT_CUSTOM_ASSISTANCE, _AGENT, _CONSOLE) : serveur, API GESTIFAB, réglages verrouillés ;
   3. flutter/lib/common.dart : couleurs ;
-  4. icônes (Windows, Linux, Android) tirées du logo PNG carré (Pillow).
+  4. icônes (Windows, Linux, Android, Mac) tirées du logo PNG carré (Pillow) ;
+  5. application Mac : nom, identifiant et lien d'ouverture de la marque ; sur Mac, c'est toujours la Console.
 Le .msi prend le nom de libs/hbb_common (étape « Build msi » de flutter-build.yml, sur master : GitHub interdit à
 la fabrication de modifier un workflow).
 Le nom et le logo de RustDesk disparaissent de l'interface : le logiciel affiche le nom de l'entreprise partout où
@@ -87,6 +88,10 @@ patch("src/common.rs", r'(\npub fn load_custom_client\(\) \{)',
       "        .ok()\n"
       "        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_lowercase()))\n"
       "        .unwrap_or_default();\n"
+      "    // Mac : toujours la Console (les Mac servent aux techniciens, pas à recevoir de l'aide).\n"
+      "    if cfg!(target_os = \"macos\") {\n"
+      "        return option_env!(\"FABCONNECT_CUSTOM_CONSOLE\");\n"
+      "    }\n"
       "    // .exe portable : le lanceur extrait le logiciel et transmet le nom du fichier lancé (ex. FabConnect-console.exe).\n"
       "    if let Ok(name) = std::env::var(PORTABLE_APPNAME_RUNTIME_ENV_KEY) {\n"
       "        exe = name.to_lowercase();\n"
@@ -164,7 +169,22 @@ if logo:
             buf = io.BytesIO(); square.resize((256, 256), Image.LANCZOS).save(buf, "PNG")
             p.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><image width="256" height="256" href="data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}"/></svg>', encoding="utf-8")
             count += 1
+    icns = ROOT / "flutter/macos/Runner/AppIcon.icns"
+    if icns.is_file():
+        square.resize((1024, 1024), Image.LANCZOS).save(icns, format="ICNS")
+        count += 1
     done.append(f"icônes remplacées ({count} fichiers)")
+
+# 5. Application Mac (toujours la Console) : nom de l'application, identifiant et lien d'ouverture <nom>://
+bundle_id = f"ca.gestifab.{name.lower()}"
+patch("flutter/macos/Runner/Configs/AppInfo.xcconfig", r"(?m)^PRODUCT_NAME = .*$", f"PRODUCT_NAME = {name}", "nom de l'application Mac")
+patch("flutter/macos/Runner/Configs/AppInfo.xcconfig", r"(?m)^PRODUCT_BUNDLE_IDENTIFIER = .*$", f"PRODUCT_BUNDLE_IDENTIFIER = {bundle_id}", "identifiant Mac (réglage)")
+patch("flutter/macos/Runner.xcodeproj/project.pbxproj", r"PRODUCT_BUNDLE_IDENTIFIER = com\.carriez\.rustdesk;", f"PRODUCT_BUNDLE_IDENTIFIER = {bundle_id};", "identifiant Mac (projet)")
+patch("flutter/macos/Runner.xcodeproj/project.pbxproj", r"\bRustDesk\.app\b", f"{name}.app", "nom du paquet Mac (projet)")
+patch("flutter/macos/Runner/Info.plist", r"(<key>CFBundleURLName</key>\s*<string>)com\.carriez\.rustdesk(</string>)", rf"\g<1>{bundle_id}\g<2>", "nom du lien d'ouverture Mac")
+patch("flutter/macos/Runner/Info.plist", r"(<key>CFBundleURLSchemes</key>\s*<array>\s*<string>)rustdesk(</string>)", rf"\g<1>{name.lower()}\g<2>", "lien d'ouverture Mac")
+# build.py copie le service dans l'application construite par Xcode, dont le nom suit PRODUCT_NAME.
+patch("build.py", r"Release/RustDesk\.app/Contents/MacOS/", f"Release/{name}.app/Contents/MacOS/", "chemin de l'application Mac (build.py)")
 
 print(f"Marque « {name} » appliquée à {ROOT}")
 for d in done:
